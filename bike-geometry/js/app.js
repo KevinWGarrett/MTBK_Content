@@ -555,6 +555,7 @@ function bind() {
     if (readHash()) {
       renderSettings();
       refresh({ rebuildSlots: true });
+      logShareLinkLoad();
     }
   });
 
@@ -770,6 +771,7 @@ function onSlotInput(event) {
       slot.editingName = isMineId(slot.id) ? mineNameFromId(slot.id) : "";
     }
     refresh({ rebuildSlots: true });
+    logBikeSelection(index, slot);
     return;
   }
   if (role === "color") {
@@ -838,6 +840,63 @@ async function copyShareLink() {
   }
 }
 
+
+/* ---------------- Analytics (GoatCounter) ----------------
+ * Events are sent only if window.goatcounter.count is available.
+ * The endpoint itself lives on the data-goatcounter attribute in index.html.
+ * Custom and "My bikes" entries are logged under generic labels so we
+ * never send a rider's own bike name.
+ */
+
+function trackEvent(path, title) {
+  try {
+    const gc = window.goatcounter;
+    if (gc && typeof gc.count === "function") {
+      gc.count({ path, title: title || path, event: true });
+    }
+  } catch {
+    // Analytics must never break the comparator.
+  }
+}
+
+function eventBikeName(slot) {
+  if (!slot || !slot.id) return "";
+  if (slot.id === "custom") return "Custom";
+  if (isMineId(slot.id)) return "Saved bike";
+  const entry = findCatalog(slot.id);
+  if (!entry) return "";
+  return bikeLabel(entry) || "";
+}
+
+let lastSourceEvent = "";
+let lastCompareEvent = "";
+
+function logBikeSelection(index, slot) {
+  const name = eventBikeName(slot);
+  const sourceKey = `${index}:${name}`;
+  if (sourceKey !== lastSourceEvent) {
+    lastSourceEvent = sourceKey;
+    if (name) trackEvent(`bike/${name}`, name);
+  }
+  const names = state.slots
+    .map(eventBikeName)
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b, "en"));
+  if (names.length >= 2) {
+    const path = `compare/${names.join(" vs ")}`;
+    if (path !== lastCompareEvent) {
+      lastCompareEvent = path;
+      trackEvent(path, names.join(" vs "));
+    }
+  } else {
+    lastCompareEvent = "";
+  }
+}
+
+function logShareLinkLoad() {
+  trackEvent("share-link-load", "Opened a shared geometry link");
+}
+
 /* ---------------- Boot ---------------- */
 
 async function boot() {
@@ -857,12 +916,13 @@ async function boot() {
   state.storageOk = !stored.unavailable;
   state.storageMessage = stored.message || "";
   state.myBikes = stored.bikes || [];
-  readHash();
+  const loadedFromShare = readHash();
   renderSettings();
   renderLibrary();
   renderSlots();
   bind();
   refresh();
+  if (loadedFromShare) logShareLinkLoad();
   if (stored.skipped && stored.skipped.length) {
     setLibraryStatus(
       `Some saved bikes in this browser were skipped because they are invalid: ${stored.skipped.map((s) => s.name).join(", ")}.`,

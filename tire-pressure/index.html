@@ -498,7 +498,7 @@ function update(){
     ["outF","outR"].forEach(i=>$(i).textContent="\u2013"); ["outFb","outRb"].forEach(i=>$(i).textContent="");
     const msgs = sz.errors.slice();
     if(!inputsOk) msgs.push("Enter weights and inner rim widths between 21 and 40 mm.");
-    $("warn").textContent = msgs.join("\n"); return;
+    $("warn").textContent = msgs.join("\n"); scheduleTireTrack(); return;
   }
   const base = {style:$("style").value, surface:$("surface").value, riderKg:toKg(rider,units), bikeKg:toKg(bike,units),
                 };
@@ -514,6 +514,96 @@ function update(){
     if(badR) msgs.push(`The rear tire width is outside the usual range for a ${sz.rear.rim} mm rim.`);
   }
   $("warn").textContent = msgs.join("\n");
+  scheduleTireTrack();
+}
+
+
+/* ---------- Analytics (GoatCounter) ----------
+ * User-initiated setting changes are batched and sent ~2.5s after the last
+ * change. Page-load defaults are snapshotted and not sent. The endpoint
+ * lives on the data-goatcounter attribute on this page; swap that one URL if the
+ * site code changes. No free-text or identifying values are sent.
+ */
+function trackEvent(path, title) {
+  try {
+    const gc = window.goatcounter;
+    if (gc && typeof gc.count === "function") {
+      gc.count({ path, title: title || path, event: true });
+    }
+  } catch (e) { /* analytics must never break the calculator */ }
+}
+function toLb(v) {
+  if (!Number.isFinite(v) || v <= 0) return NaN;
+  return units === "kg" ? v * LB_PER_KG : v;
+}
+/* 20 lb ranges aligned so a 160 lb rider is 150-169lb (as in the example). */
+function bucket20(lb) {
+  if (!Number.isFinite(lb) || lb <= 0) return null;
+  if (lb < 10) return "0-9lb";
+  const start = Math.floor((lb - 10) / 20) * 20 + 10;
+  return start + "-" + (start + 19) + "lb";
+}
+function bucket5(lb) {
+  if (!Number.isFinite(lb) || lb <= 0) return null;
+  const start = Math.floor(lb / 5) * 5;
+  return start + "-" + (start + 4) + "lb";
+}
+function widthLabel(P) {
+  if (sizing === "inch") {
+    const v = $("wid" + P).value;
+    return v ? v + "in" : null;
+  }
+  if ($("ew" + P).value === "custom") {
+    const wmm = parseFloat($("ec" + P).value);
+    if (!(Number.isInteger(wmm) && wmm >= 25 && wmm <= 132)) return null;
+    return wmm + "mm";
+  }
+  const v = $("ew" + P).value;
+  return v ? v + "mm" : null;
+}
+function wheelLabel(P) {
+  if (sizing === "inch") return $("diam" + P).value || null;
+  return BSD_WHEEL[+$("bs" + P).value] || null;
+}
+function currentTireSettings() {
+  const riderLb = toLb(parseFloat($("rider").value));
+  const bikeLb = toLb(parseFloat($("bike").value));
+  return {
+    "tire/ride-style": $("style").value || null,
+    "tire/surface": $("surface").value || null,
+    "tire/wheel/front": wheelLabel("F"),
+    "tire/wheel/rear": wheelLabel("R"),
+    "tire/rim-type/front": $("rimTypeF").value || null,
+    "tire/rim-type/rear": $("rimTypeR").value || null,
+    "tire/width/front": widthLabel("F"),
+    "tire/width/rear": widthLabel("R"),
+    "tire/casing/front": $("casF").value || null,
+    "tire/casing/rear": $("casR").value || null,
+    "tire/units": units || null,
+    "tire/rider-weight": bucket20(riderLb),
+    "tire/bike-weight": bucket5(bikeLb)
+  };
+}
+let analyticsReady = false;
+let trackTimer = null;
+const lastLogged = {};
+const TIRE_TRACK_MS = 2500;
+function flushTireTrack() {
+  trackTimer = null;
+  const cur = currentTireSettings();
+  for (const [key, val] of Object.entries(cur)) {
+    if (val == null || val === "") continue;
+    if (lastLogged[key] !== val) {
+      lastLogged[key] = val;
+      const path = key + "/" + val;
+      trackEvent(path, path);
+    }
+  }
+}
+function scheduleTireTrack() {
+  if (!analyticsReady) return;
+  if (trackTimer) clearTimeout(trackTimer);
+  trackTimer = setTimeout(flushTireTrack, TIRE_TRACK_MS);
 }
 
 $("style").addEventListener("change", e=>{ applyStyle(e.target.value); update(); });
@@ -526,6 +616,11 @@ $("style").addEventListener("change", e=>{ applyStyle(e.target.value); update();
 document.querySelectorAll("#sizing button").forEach(b=>b.addEventListener("click", ()=>setSizing(b.dataset.m)));
 document.querySelectorAll("#units button").forEach(b=>b.addEventListener("click", ()=>setUnits(b.dataset.u)));
 initEtrto(); applyStyle("Trail"); update();
+Object.assign(lastLogged, currentTireSettings());
+analyticsReady = true;
 </script>
+<!-- GoatCounter analytics. To change the site code, edit the data-goatcounter URL
+     on this page, the landing page, and bike-geometry/index.html. -->
+<script data-goatcounter="https://mtbk.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
