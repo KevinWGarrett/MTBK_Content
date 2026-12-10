@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="512" height="512">
+<style>.s{stroke:#1f4d3a}.d{fill:#1f4d3a;stroke:#1f4d3a}@media (prefers-color-scheme: dark){.s{stroke:#82e323}.d{fill:#82e323;stroke:#82e323}}</style>
+<circle cx="4" cy="12" r="2.5" fill="none" class="s" style="transform-box: fill-box; transform-origin: 50% 50%;" transform="matrix(0.857168, -0.515038, 0.515038, 0.857168, 0.842948, 0.191751)"/>
+<circle cx="12" cy="12" r="2.5" fill="none" class="s" style="transform-box: fill-box; transform-origin: 50% 50%;" transform="matrix(0.857168, -0.515038, 0.515038, 0.857168, -0.2997, -3.928559)"/>
+<path d="M 2.392 10.409 L 5.392 4.409 L 9.392 4.409 C 9.39 4.503 10.378 10.706 10.384 10.453 M 9.591 3.771 L 11.273 3.302 M 9.428 5.402 L 6.362 8.863" fill="none" class="s" stroke-linejoin="round" stroke-linecap="round" style="transform-box: fill-box; transform-origin: 50% 50%;" transform="matrix(0.857168, -0.515038, 0.515038, 0.857168, 0, 0)"/>
+<path d="M 4.448 3.398 L 5.904 9.777" fill="none" class="s" style="transform-box: fill-box; transform-origin: 50% 50%;" transform="matrix(0.857168, -0.515038, 0.515038, 0.857168, 0, 0)"/>
+<path d="M 1.74 4.009 L 4.065 4.049" fill="none" class="s" stroke-linecap="round" style="transform-box: fill-box; transform-origin: 50% 50%;" transform="matrix(0.857168, -0.515038, 0.515038, 0.857168, 0, 0)"/>
+<ellipse cx="7.972" cy="10.437" rx="0.388" ry="0.39" class="d" stroke-width="1.16" style="transform-box: fill-box; transform-origin: 50% 50%;" transform="matrix(0.857168, -0.515037, 0.515037, 0.857168, -0.529405, -1.630734)"/>
+</svg>
